@@ -221,10 +221,9 @@ class ItemsFragment(context: Context, attributeSet: AttributeSet) : MyViewPagerF
 
         val isSortingBySize = context!!.config.getFolderSorting(currentPath) and SORT_BY_SIZE != 0
         val getProperChildCount = context!!.config.getFolderViewType(currentPath) == VIEW_TYPE_LIST
-        val lastModifieds = context!!.getFolderLastModifieds(path)
 
         for (file in files) {
-            val listItem = getListItemFromFile(file, isSortingBySize, lastModifieds, false)
+            val listItem = getListItemFromFile(file, isSortingBySize, false)
             if (listItem != null) {
                 if (wantedMimeTypes.any { isProperMimeType(it, file.absolutePath, file.isDirectory) }) {
                     items.add(listItem)
@@ -249,14 +248,13 @@ class ItemsFragment(context: Context, attributeSet: AttributeSet) : MyViewPagerF
         }
     }
 
-    private fun getListItemFromFile(file: File, isSortingBySize: Boolean, lastModifieds: HashMap<String, Long>, getProperChildCount: Boolean): ListItem? {
+    private fun getListItemFromFile(file: File, isSortingBySize: Boolean, getProperChildCount: Boolean): ListItem? {
         val curPath = file.absolutePath
         val curName = file.name
         if (!showHidden && curName.startsWith(".")) {
             return null
         }
 
-        var lastModified = lastModifieds.remove(curPath)
         val isDirectory = file.isDirectory
         val children = if (isDirectory && getProperChildCount) file.getDirectChildrenCount(context, showHidden) else 0
         val size = if (isDirectory) {
@@ -269,10 +267,8 @@ class ItemsFragment(context: Context, attributeSet: AttributeSet) : MyViewPagerF
             file.length()
         }
 
-        if (lastModified == null) {
-            lastModified = file.lastModified()
-        }
-
+        // Read the date from the file itself: MediaStore isn't updated when another app modifies the file
+        val lastModified = file.lastModified()
         return ListItem(curPath, curName, isDirectory, children, size, lastModified, false, false)
     }
 
@@ -388,7 +384,7 @@ class ItemsFragment(context: Context, attributeSet: AttributeSet) : MyViewPagerF
 
             if (it.isDirectory) {
                 if (it.name.normalizeString().contains(normalizedText, true)) {
-                    val fileDirItem = getListItemFromFile(it, isSortingBySize, HashMap(), false)
+                    val fileDirItem = getListItemFromFile(it, isSortingBySize, false)
                     if (fileDirItem != null) {
                         files.add(fileDirItem)
                     }
@@ -397,7 +393,7 @@ class ItemsFragment(context: Context, attributeSet: AttributeSet) : MyViewPagerF
                 files.addAll(searchFiles(text, it.absolutePath))
             } else {
                 if (it.name.normalizeString().contains(normalizedText, true)) {
-                    val fileDirItem = getListItemFromFile(it, isSortingBySize, HashMap(), false)
+                    val fileDirItem = getListItemFromFile(it, isSortingBySize, false)
                     if (fileDirItem != null) {
                         files.add(fileDirItem)
                     }
